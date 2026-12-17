@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Permiso Laboral</title>
+  <style>
+    @page {
+      size: 5.5in 8.5in;
+      margin: 0.4in;
+    }
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: Arial, sans-serif;
+      font-size: 9pt;
+      line-height: 1.3;
+      color: #000;
+    }
+    
+    /* ENCABEZADO */
+    .header {
+      text-align: center;
+      border-bottom: 2px solid #8B0000;
+      padding-bottom: 5px;
+      margin-bottom: 15px;
+    }
+    
+    .header h1 {
+      font-size: 14pt;
+      color: #8B0000;
+      margin-bottom: 2px;
+    }
+    
+    .header .empresa {
+      font-size: 10pt;
+      font-weight: bold;
+      color: #333;
+    }
+    
+    .header .numero {
+      font-size: 8pt;
+      color: #666;
+      margin-top: 2px;
+    }
+    
+    /* TÍTULOS DE SECCIÓN */
+    .seccion-titulo {
+      background: #f5f5f5;
+      border-left: 3px solid #8B0000;
+      padding: 5px 10px;
+      margin: 12px 0 6px 0;
+      font-size: 8pt;
+      font-weight: bold;
+      color: #8B0000;
+      text-transform: uppercase;
+    }
+    
+    /* TABLA DE DATOS */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+    }
+    
+    table td {
+      padding: 4px 6px;
+      border-bottom: 1px solid #eee;
+    }
+    
+    table td:first-child {
+      width: 35%;
+      font-weight: bold;
+      color: #333;
+      font-size: 8pt;
+    }
+    
+    /* HORARIO */
+    .horario {
+      background: #f9f9f9;
+      border: 1px solid #8B0000;
+      padding: 8px;
+      margin: 10px 0;
+      text-align: center;
+    }
+    
+    .horario-content {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+    }
+    
+    .hora-valor {
+      font-size: 11pt;
+      font-weight: bold;
+      color: #8B0000;
+      font-family: 'Courier New', monospace;
+    }
+    
+    .duracion {
+      margin-top: 5px;
+      font-size: 8pt;
+      color: #666;
+      font-style: italic;
+    }
+    
+    /* MOTIVO */
+    .motivo {
+      background: #f5f5f5;
+      border-left: 3px solid #8B0000;
+      padding: 8px;
+      margin: 10px 0;
+    }
+    
+    .motivo-title {
+      font-size: 7pt;
+      font-weight: bold;
+      color: #8B0000;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    
+    .motivo-text {
+      font-size: 9pt;
+    }
+
+    /* FIRMA */
+    .firma-box {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+    }
+    
+    .firma-box img {
+      max-height: 55px;
+      max-width: 200px;
+    }
+    
+    .firma-placeholder {
+      font-size: 8pt;
+      color: #999;
+      font-style: italic;
+    }
+    
+    .firma-linea {
+      border-top: 1px solid #333;
+      width: 200px;
+      margin: 8px auto;
+      text-align: center;
+    }
+    
+    .firma-texto {
+      font-size: 7pt;
+      color: #666;
+      text-align: center;
+      margin-top: 3px;
+    }
+
+    /* FOOTER */
+    .footer {
+      margin-top: 15px;
+      border-top: 1px solid #ddd;
+      padding-top: 5px;
+      text-align: center;
+      font-size: 6pt;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================
+       ENCABEZADO
+       ============================================ -->
+  <div class="header">
+    <h1>PERMISO LABORAL</h1>
+    <div class="empresa"><?= empresa ?></div>
+    <div class="numero">Permiso ID: <?= idPermiso ?></div>
+  </div>
+
+  <!-- ============================================
+       DATOS DEL COLABORADOR
+       ============================================ -->
+  <div class="seccion-titulo">Datos del Colaborador</div>
+  <table>
+    <tr>
+      <td>Colaborador:</td>
+      <td><?= nombreEmpleado ?></td>
+    </tr>
+    <tr>
+      <td>Identificación:</td>
+      <td><?= numeroIdentificacion ?></td>
+    </tr>
+    <tr>
+      <td>Cargo:</td>
+      <td><?= cargo ?></td>
+    </tr>
+    <tr>
+      <td>Área:</td>
+      <td><?= area ?></td>
+    </tr>
+    <tr>
+      <td>Fecha Solicitud:</td>
+      <td><?= fechaPermiso ?></td>
+    </tr>
+  </table>
+
+  <!-- ============================================
+       HORARIO AUTORIZADO
+       ============================================ -->
+  <div class="horario">
+    <div style="font-size:7pt; font-weight:bold; color:#8B0000; margin-bottom:4px;">HORARIO AUTORIZADO</div>
+    <div class="horario-content">
+      <div>
+        <div style="font-size:6pt; color:#666;">SALIDA</div>
+        <div class="hora-valor"><?= horaSalida ?></div>
+      </div>
+      <div style="font-size:12pt; color:#D4AF37;">→</div>
+      <div>
+        <div style="font-size:6pt; color:#666;">ENTRADA</div>
+        <div class="hora-valor"><?= horaEntrada ?></div>
+      </div>
+    </div>
+    <div class="duracion">Duración total: <?= duracionMinutos ?> minutos</div>
+  </div>
+
+  <!-- ============================================
+       MOTIVO / TIPO DE PERMISO
+       ============================================ -->
+  <div class="motivo">
+    <div class="motivo-title">Motivo / Tipo de Permiso</div>
+    <div class="motivo-text"><?= motivo ?></div>
+  </div>
+
+  <!-- ============================================
+       ANEXA SOPORTE
+       ============================================ -->
+  <table>
+    <tr>
+      <td>Anexa Soporte:</td>
+      <td><?= anexaSoporte ?></td>
+    </tr>
+  </table>
+
+  <!-- ============================================
+       AUTORIZACIÓN - FIRMA
+       ============================================ -->
+  <div class="seccion-titulo">Autorización</div>
+  
+  <div class="firma-box">
+    <?!= firmaJefeHtml ?>
+  </div>
+  
+  <div class="firma-linea"></div>
+  <div class="firma-texto">Firma del Aprobador</div>
+
+  <!-- ============================================
+       DATOS DEL APROBADOR (TABLA)
+       ============================================ -->
+  <table style="margin-top: 10px;">
+    <tr>
+      <td>Aprobado por:</td>
+      <td><?= nombreAprobador ?></td>
+    </tr>
+    <tr>
+      <td>Fecha de Aprobación:</td>
+      <td><?= fechaAprobacion ?></td>
+    </tr>
+  </table>
+
+  <!-- ============================================
+       FOOTER
+       ============================================ -->
+  <div class="footer">
+    Generado automáticamente por el Sistema de Gestión de Permisos | <?= new Date().toLocaleDateString('es-CO') ?>
+  </div>
+
+</body>
+</html>

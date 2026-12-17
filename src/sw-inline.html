@@ -1,0 +1,95 @@
+// Service Worker incrustado para la PWA
+const CACHE_NAME = 'mis-permisos-v1';
+const urlsToCache = [
+  './?pwa=true',
+  '/?file=manifest'
+];
+
+console.log('PWA SW: Script cargado');
+
+// Install Service Worker
+self.addEventListener('install', function(event) {
+  console.log('PWA SW: Instalando Service Worker...');
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(function(cache) {
+        console.log('PWA SW: Cache abierto - agregando URLs');
+        return cache.addAll(urlsToCache);
+      })
+      .then(function() {
+        console.log('PWA SW: URLs agregadas al cache exitosamente');
+      })
+      .catch(function(error) {
+        console.error('PWA SW: Error agregando URLs al cache:', error);
+      })
+  );
+  // Forzar activación inmediata
+  self.skipWaiting();
+});
+
+// Activate Service Worker
+self.addEventListener('activate', function(event) {
+  console.log('PWA SW: Activando Service Worker...');
+  event.waitUntil(
+    caches.keys().then(function(cacheNames) {
+      return Promise.all(
+        cacheNames.map(function(cacheName) {
+          if (cacheName !== CACHE_NAME) {
+            console.log('PWA SW: Eliminando cache obsoleto:', cacheName);
+            return caches.delete(cacheName);
+          }
+        })
+      );
+    }).then(function() {
+      console.log('PWA SW: Service Worker activado y tomando control');
+      return self.clients.claim();
+    })
+  );
+});
+
+// Fetch events - Network first, fallback to cache
+self.addEventListener('fetch', function(event) {
+  // Solo interceptar GET requests
+  if (event.request.method !== 'GET') {
+    return;
+  }
+
+  // Ignorar requests de chrome-extension y otros protocolos
+  if (!event.request.url.startsWith('http')) {
+    return;
+  }
+
+  console.log('PWA SW: Interceptando fetch para:', event.request.url);
+
+  event.respondWith(
+    fetch(event.request)
+      .then(function(response) {
+        // Si la respuesta es exitosa, clonarla y guardarla en cache
+        if (response && response.status === 200 && response.type === 'basic') {
+          console.log('PWA SW: Guardando en cache:', event.request.url);
+          const responseClone = response.clone();
+          caches.open(CACHE_NAME)
+            .then(function(cache) {
+              cache.put(event.request, responseClone);
+            });
+        }
+        return response;
+      })
+      .catch(function(error) {
+        console.log('PWA SW: Fetch falló, intentando desde cache:', event.request.url);
+        // Si falla la red, intentar servir desde cache
+        return caches.match(event.request)
+          .then(function(response) {
+            if (response) {
+              console.log('PWA SW: Sirviendo desde cache:', event.request.url);
+              return response;
+            }
+            console.log('PWA SW: No encontrado en cache:', event.request.url);
+            throw error;
+          });
+      })
+  );
+});
+
+// Mensaje de consola para confirmar carga
+console.log('PWA SW: Service Worker completamente cargado y listo');

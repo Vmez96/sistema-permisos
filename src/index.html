@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión de Permisos</title>
+  <base target="_top">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.2/dist/full.min.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f8f6ef',
+              100: '#efe9d7',
+              200: '#dfd0aa',
+              300: '#cfb87d',
+              400: '#b89d59',
+              500: '#a08c4a',
+              600: '#826f37',
+              700: '#65562a',
+              800: '#473d1d',
+              900: '#2b2514'
+            },
+            ink: '#171717',
+            paper: '#f7f5f1',
+            line: '#e8e1d6'
+          },
+          boxShadow: {
+            soft: '0 10px 30px rgba(16, 24, 40, 0.08)',
+            panel: '0 18px 44px rgba(16, 24, 40, 0.10)',
+            glow: '0 0 0 1px rgba(160,140,74,0.16), 0 10px 30px rgba(160,140,74,0.12)'
+          },
+          borderRadius: {
+            xl2: '1.25rem'
+          }
+        }
+      }
+    }
+  </script>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    :root {
+      --bg: #f7f5f1;
+      --surface: #ffffff;
+      --surface-2: #fcfbf8;
+      --surface-3: #f4efe5;
+      --line: #e8e1d6;
+      --text: #161616;
+      --muted: #6d6a64;
+      --brand: #a08c4a;
+      --brand-strong: #826f37;
+      --success-soft: #eaf8f0;
+      --warning-soft: #fff5e7;
+      --danger-soft: #fdecec;
+      --info-soft: #edf5ff;
+      --shadow: 0 12px 28px rgba(16, 24, 40, 0.07);
+      --radius: 18px;
+      --radius-sm: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(160,140,74,0.08), transparent 24%),
+        linear-gradient(180deg, #fbfaf7 0%, #f7f5f1 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .glass-header {
+      backdrop-filter: blur(14px);
+      background: rgba(247, 245, 241, 0.82);
+      border-bottom: 1px solid rgba(160,140,74,0.14);
+    }
+
+    .fade-up {
+      animation: fadeUp .32s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .loading-skeleton {
+      background: linear-gradient(90deg, #f2efe8 25%, #ebe6da 50%, #f2efe8 75%);
+      background-size: 200% 100%;
+      animation: loading 1.5s infinite;
+    }
+
+    @keyframes loading {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .custom-scroll { scrollbar-width: thin; scrollbar-color: #b8a66a #f3efe7; }
+    .custom-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f3efe7; border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #ccb87b, #a08c4a); border-radius: 999px; }
+
+    .panel {
+      background: rgba(255,255,255,0.88);
+      border: 1px solid rgba(160,140,74,0.14);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+    }
+
+    .panel-soft {
+      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(252,251,248,0.96));
+      border: 1px solid rgba(160,140,74,0.10);
+      border-radius: var(--radius);
+    }
+
+    .metric-card {
+      background: linear-gradient(180deg, #fff, #fcfbf8);
+      border: 1px solid rgba(160,140,74,0.12);
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(16,24,40,0.05);
+    }
+
+    .nav-pill {
+      border: 1px solid transparent;
+      color: #564f44;
+      background: transparent;
+      transition: all .2s ease;
+    }
+
+    .nav-pill.active {
+      color: #1c1b19;
+      background: #fff;
+      border-color: rgba(160,140,74,0.22);
+      box-shadow: 0 6px 20px rgba(16,24,40,0.07);
+    }
+
+    .nav-pill:hover { background: rgba(255,255,255,.72); }
+
+    .permission-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(252,251,248,0.98));
+      border: 1px solid rgba(160,140,74,0.12);
+      border-radius: 18px;
+      box-shadow: 0 12px 24px rgba(16,24,40,0.06);
+      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+
+    .permission-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 22px 44px rgba(16,24,40,0.11);
+      border-color: rgba(160,140,74,0.22);
+    }
+
+    .permission-card::before {
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 4px;
+      background: #d6d0c4;
+    }
+
+    .permission-card.priority-critical::before { background: linear-gradient(180deg, #dc2626, #ef4444); }
+    .permission-card.priority-high::before { background: linear-gradient(180deg, #f59e0b, #fbbf24); }
+    .permission-card.priority-night::before { background: linear-gradient(180deg, #2563eb, #60a5fa); }
+    .permission-card.priority-normal::before { background: linear-gradient(180deg, #16a34a, #4ade80); }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      padding: .28rem .58rem;
+      border-radius: 999px;
+      font-size: .72rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .chip-critical { background: #fde8e8; color: #b42318; border-color: #f6c8c8; }
+    .chip-high { background: #fff3dd; color: #b45309; border-color: #f5ddaa; }
+    .chip-night { background: #eaf2ff; color: #1d4ed8; border-color: #cfe0ff; }
+    .chip-normal { background: #e9f8ef; color: #15803d; border-color: #cbead6; }
+    .chip-neutral { background: #f3efe7; color: #5f584d; border-color: #e2dbcf; }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: .6rem;
+    }
+
+    .meta-item {
+      background: #fcfbf8;
+      border: 1px solid #eee7db;
+      border-radius: 12px;
+      padding: .65rem .75rem;
+    }
+
+    .meta-label {
+      display: block;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: #8a816f;
+      margin-bottom: .25rem;
+    }
+
+    .toolbar {
+      background: rgba(255,255,255,0.92);
+      border: 1px solid rgba(160,140,74,0.12);
+      border-radius: 16px;
+      padding: .85rem;
+      box-shadow: 0 10px 30px rgba(16,24,40,0.04);
+    }
+
+    .section-title {
+      font-size: clamp(1.25rem, 1rem + 1vw, 1.8rem);
+      font-weight: 800;
+      letter-spacing: -.02em;
+      color: #161616;
+    }
+
+    .soft-input,
+    .soft-select,
+    .soft-textarea,
+    .soft-file {
+      background: #fff !important;
+      border: 1px solid #e7dfd2 !important;
+      border-radius: 14px !important;
+      box-shadow: none !important;
+    }
+
+    .soft-input:focus,
+    .soft-select:focus,
+    .soft-textarea:focus,
+    .soft-file:focus {
+      outline: none !important;
+      border-color: rgba(160,140,74,0.55) !important;
+      box-shadow: 0 0 0 4px rgba(160,140,74,0.12) !important;
+    }
+
+    .btn-brand {
+      background: linear-gradient(180deg, #b59d55, #9b8643) !important;
+      border: 0 !important;
+      color: white !important;
+      box-shadow: 0 14px 26px rgba(160,140,74,0.22);
+    }
+
+    .btn-brand:hover { filter: brightness(1.02); }
+
+    .btn-soft {
+      background: #fff !important;
+      border: 1px solid #e8dfd0 !important;
+      color: #2e2a24 !important;
+    }
+
+    .modal-shell {
+      border-radius: 24px;
+      border: 1px solid rgba(160,140,74,0.14);
+      box-shadow: 0 30px 70px rgba(16,24,40,0.16);
+      background: linear-gradient(180deg, #ffffff, #fcfbf8);
+    }
+
+    .empty-state {
+      border: 1px dashed #d8cfbf;
+      background: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(248,244,238,0.92));
+      border-radius: 24px;
+    }
+
+    .table-shell {
+      overflow: hidden;
+      border-radius: 16px;
+      border: 1px solid rgba(160,140,74,0.12);
+      background: #fff;
+      box-shadow: 0 18px 36px rgba(16,24,40,0.06);
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: linear-gradient(135deg, #c4ad63, #8d7638);
+      box-shadow: 0 12px 24px rgba(160,140,74,0.22);
+      flex-shrink: 0;
+    }
+
+    .toast-stack {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: .75rem;
+      max-width: min(92vw, 420px);
+    }
+
+    @media (max-width: 768px) {
+      .meta-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+    const APP_CONFIG = {
+      CACHE_DURATION: 300000,
+      DEBOUNCE_DELAY: 300,
+      MAX_RETRIES: 3,
+      PAGINATION_SIZE: 20
+    };
+
+    const CacheManager = {
+      cache: new Map(),
+      set(key, data, ttl = APP_CONFIG.CACHE_DURATION) {
+        this.cache.set(key, { data, expiry: Date.now() + ttl });
+      },
+      get(key) {
+        const item = this.cache.get(key);
+        if (!item) return null;
+        if (Date.now() > item.expiry) {
+          this.cache.delete(key);
+          return null;
+        }
+        return item.data;
+      },
+      invalidatePattern(pattern) {
+        for (const key of this.cache.keys()) {
+          if (key.includes(pattern)) this.cache.delete(key);
+        }
+      }
+    };
+
+    const ensureToastContainer = () => {
+      let container = document.getElementById('toast-stack');
+      if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-stack';
+        container.className = 'toast-stack';
+        document.body.appendChild(container);
+      }
+      return container;
+    };
+
+    const NotificationSystem = {
+      show: (message, type = 'success', duration = 4000) => {
+        const palette = {
+          success: {
+            icon: 'fa-circle-check',
+            bg: 'linear-gradient(180deg,#effaf3,#e6f8eb)',
+            border: '#c8ead2',
+            color: '#166534'
+          },
+          warning: {
+            icon: 'fa-triangle-exclamation',
+            bg: 'linear-gradient(180deg,#fff8eb,#fff1d6)',
+            border: '#f2dfb0',
+            color: '#b45309'
+          },
+          error: {
+            icon: 'fa-circle-xmark',
+            bg: 'linear-gradient(180deg,#fff1f1,#fee5e5)',
+            border: '#f1c3c3',
+            color: '#b42318'
+          }
+        };
+
+        const cfg = palette[type] || palette.success;
+        const toast = document.createElement('div');
+        toast.className = 'fade-up';
+        toast.style.cssText = `background:${cfg.bg};border:1px solid ${cfg.border};color:${cfg.color};border-radius:18px;padding:14px 16px;box-shadow:0 20px 40px rgba(16,24,40,.12);display:flex;align-items:flex-start;gap:12px;`;
+        toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+        toast.innerHTML = `
+          <i class="fas ${cfg.icon}" style="margin-top:2px;font-size:18px" aria-hidden="true"></i>
+          <div style="flex:1;line-height:1.45;font-weight:600"></div>
+          <button aria-label="Cerrar" style="border:0;background:transparent;color:inherit;cursor:pointer;padding:0 0 0 8px"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        `;
+        // El mensaje puede incluir texto del servidor: se inserta como texto, no como HTML.
+        toast.querySelector('div').textContent = String(message);
+        const container = ensureToastContainer();
+        container.appendChild(toast);
+        toast.querySelector('button').addEventListener('click', () => toast.remove());
+        setTimeout(() => { if (toast.parentElement) toast.remove(); }, duration);
+      }
+    };
+
+    const server = new Proxy({}, {
+      get(target, prop) {
+        return (...args) => new Promise(async (resolve, reject) => {
+          let lastError;
+          for (let attempt = 1; attempt <= APP_CONFIG.MAX_RETRIES; attempt++) {
+            try {
+              const cacheKey = `${prop}_${JSON.stringify(args)}`;
+              if (['obtenerPendientesPorJefe', 'obtenerDatosDashboard', 'obtenerHistorialPorJefe'].includes(prop)) {
+                const cached = CacheManager.get(cacheKey);
+                if (cached) {
+                  resolve(cached);
+                  return;
+                }
+              }
+
+              const result = await new Promise((res, rej) => {
+                google.script.run
+                  .withSuccessHandler(res)
+                  .withFailureHandler(rej)
+                  [prop](...args);
+              });
+
+              if (['obtenerPendientesPorJefe', 'obtenerDatosDashboard', 'obtenerHistorialPorJefe'].includes(prop)) {
+                CacheManager.set(cacheKey, result);
+              }
+
+              resolve(result);
+              return;
+            } catch (error) {
+              lastError = error;
+              if (attempt < APP_CONFIG.MAX_RETRIES) {
+                await new Promise(r => setTimeout(r, 1000 * attempt));
+              }
+            }
+          }
+          reject(new Error(`Error after ${APP_CONFIG.MAX_RETRIES} attempts: ${lastError?.message}`));
+        });
+      }
+    });
+
+    const parseTimeToHour24 = (timeStr) => {
+      if (!timeStr || typeof timeStr !== 'string') return -1;
+      const normalizedTime = timeStr.toLowerCase().trim();
+      const timeMatch = normalizedTime.match(/(\d{1,2})(?::(\d{1,2}))?(?::(\d{1,2}))?\s*(a\.?\s*m\.?|p\.?\s*m\.?)?/);
+      if (!timeMatch) return -1;
+      let hour = parseInt(timeMatch[1], 10);
+      const period = timeMatch[4] ? timeMatch[4].replace(/[\s\.]/g, '') : null;
+      if (period) {
+        if (period === 'pm' && hour !== 12) hour += 12;
+        else if (period === 'am' && hour === 12) hour = 0;
+      }
+      return hour;
+    };
+
+    const useDebounce = (value, delay) => {
+      const [debouncedValue, setDebouncedValue] = useState(value);
+      useEffect(() => {
+        const handler = setTimeout(() => setDebouncedValue(value), delay);
+        return () => clearTimeout(handler);
+      }, [value, delay]);
+      return debouncedValue;
+    };
+
+    const getPriorityMeta = (permiso) => {
+      const duration = parseInt(permiso.duracionMinutos, 10);
+      const isInvalidTime = !isNaN(duration) && duration < 0;
+      const exceedsDuration = !isNaN(duration) && duration > 180;
+      const hour = parseTimeToHour24(permiso.horaSalida);
+      const isNightly = hour !== -1 && (hour >= 19 || hour < 5);
+
+      if (isInvalidTime) return { level: 'critical', label: 'Duración inválida', icon: 'fa-circle-exclamation', tone: 'chip-critical' };
+      if (exceedsDuration && isNightly) return { level: 'critical', label: 'Crítico', icon: 'fa-triangle-exclamation', tone: 'chip-critical' };
+      if (exceedsDuration) return { level: 'high', label: 'Tiempo extendido', icon: 'fa-clock', tone: 'chip-high' };
+      if (isNightly) return { level: 'night', label: 'Horario nocturno', icon: 'fa-moon', tone: 'chip-night' };
+      return { level: 'normal', label: 'Dentro de política', icon: 'fa-circle-check', tone: 'chip-normal' };
+    };
+
+    const formatDateISO = (date) => new Date(date).toISOString().split('T')[0];
+
+    const ChartComponent = ({ type, data, options, className = "" }) => {
+      const chartRef = useRef(null);
+      const chartInstance = useRef(null);
+
+      useEffect(() => {
+        if (!chartRef.current || !data) return;
+        if (chartInstance.current) chartInstance.current.destroy();
+        const ctx = chartRef.current.getContext('2d');
+
+        chartInstance.current = new Chart(ctx, {
+          type,
+          data,
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: options?.plugins?.legend?.display ?? true,
+                position: 'top',
+                labels: {
+                  color: '#514a3f',
+                  boxWidth: 14,
+                  usePointStyle: true,
+                  padding: 18,
+                  font: { family: 'Inter', weight: '600' }
+                }
+              },
+              tooltip: {
+                backgroundColor: '#1f1a12',
+                titleColor: '#fff',
+                bodyColor: '#f7f3eb',
+                padding: 12,
+                cornerRadius: 12
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: '#746e63', font: { family: 'Inter' } },
+                grid: { display: false }
+              },
+              y: {
+                ticks: { color: '#746e63', font: { family: 'Inter' } },
+                grid: { color: 'rgba(160,140,74,0.10)' }
+              }
+            },
+            ...options
+          }
+        });
+
+        return () => chartInstance.current && chartInstance.current.destroy();
+      }, [type, data, options]);
+
+      return <div className={`relative w-full h-full ${className}`}><canvas ref={chartRef}></canvas></div>;
+    };
+
+    const Spinner = ({ size = 'md' }) => (
+      <span className={`loading loading-spinner text-brand-600 ${size === 'sm' ? 'loading-sm' : size === 'lg' ? 'loading-lg' : ''}`}></span>
+    );
+
+    const LoadingSkeleton = ({ rows = 4, className = '' }) => (
+      <div className={`space-y-4 ${className}`}>
+        {[...Array(rows)].map((_, i) => (
+          <div key={i} className="panel-soft p-4 flex gap-4 items-start">
+            <div className="loading-skeleton rounded-2xl w-12 h-12"></div>
+            <div className="flex-1 space-y-3">
+              <div className="loading-skeleton h-4 rounded-full w-2/3"></div>
+              <div className="loading-skeleton h-4 rounded-full w-1/2"></div>
+              <div className="loading-skeleton h-16 rounded-2xl w-full"></div>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+
+    const BrandLogo = () => (
+      <div className="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="24" height="24" fill="none">
+          <path d="M10 30 24 12l14 18" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M16 30h16" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
+          <circle cx="24" cy="34" r="3" fill="currentColor"/>
+        </svg>
+      </div>
+    );
+
+    const Header = ({ view, setView, userRole }) => {
+      const tabs = [
+        { key: 'consulta', label: 'Aprobaciones', icon: 'fa-list-check', roles: ['Admin', 'Aprobador'] },
+        { key: 'dashboard', label: 'Dashboard', icon: 'fa-chart-line', roles: ['Admin'] },
+        { key: 'historico', label: 'Historial', icon: 'fa-clock-rotate-left', roles: ['Admin', 'Aprobador'] }
+      ];
+
+      const visibleTabs = tabs.filter(tab => tab.roles.includes(userRole));
+
+      return (
+        <header className="sticky top-0 z-40 glass-header">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+            <div className="panel-soft px-4 sm:px-5 py-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex items-center gap-4 min-w-0">
+                <BrandLogo />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-stone-900 truncate">Gestión de Permisos</h1>
+                    <span className={`status-chip ${userRole === 'Admin' ? 'chip-night' : 'chip-neutral'}`}>
+                      <i className={`fas ${userRole === 'Admin' ? 'fa-shield-halved' : 'fa-user-check'}`}></i>
+                      {userRole}
+                    </span>
+                  </div>
+                  <p className="text-sm text-stone-500 mt-1">Flujo de aprobación, seguimiento y analítica en una sola vista operativa.</p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {visibleTabs.map(tab => (
+                  <button
+                    key={tab.key}
+                    onClick={() => setView(tab.key)}
+                    className={`nav-pill px-4 py-2.5 rounded-2xl text-sm font-semibold flex items-center gap-2 ${view === tab.key ? 'active' : ''}`}
+                  >
+                    <i className={`fas ${tab.icon}`}></i>
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </header>
+      );
+    };
+
+    const Footer = () => (
+      <footer className="mt-10 pb-8 px-4 sm:px-6">
+        <div className="max-w-7xl mx-auto panel-soft px-5 py-4 flex flex-col sm:flex-row justify-between gap-3 text-sm text-stone-500">
+          <div>
+            <p className="font-semibold text-stone-700">Sistema de Gestión de Permisos v3.0</p>
+            <p>Refresh UX/UI sin pérdida de funcionalidades operativas.</p>
+          </div>
+          <div className="text-left sm:text-right">
+            <p>Desarrollado por Victor Meza</p>
+          </div>
+        </div>
+      </footer>
+    );
+
+    const PageIntro = ({ title, subtitle, actions }) => (
+      <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-6 fade-up">
+        <div>
+          <h2 className="section-title">{title}</h2>
+          <p className="text-sm sm:text-base text-stone-500 mt-1 max-w-2xl">{subtitle}</p>
+        </div>
+        {actions ? <div className="flex flex-wrap gap-3">{actions}</div> : null}
+      </div>
+    );
+
+    const EmptyState = ({ icon, title, description }) => (
+      <div className="empty-state p-10 text-center fade-up">
+        <div className="w-16 h-16 rounded-3xl bg-white border border-[#eadfcd] grid place-items-center mx-auto mb-4 shadow-sm">
+          <i className={`fas ${icon} text-2xl text-brand-600`}></i>
+        </div>
+        <h3 className="text-lg font-bold text-stone-800">{title}</h3>
+        <p className="text-stone-500 mt-2 max-w-xl mx-auto">{description}</p>
+      </div>
+    );
+
+    const SignaturePadComponent = ({ onReady, className = '' }) => {
+      const canvasRef = useRef(null);
+      const signaturePad = useRef(null);
+
+      useEffect(() => {
+        if (!canvasRef.current) return;
+        const canvas = canvasRef.current;
+        signaturePad.current = new window.SignaturePad(canvas, {
+          backgroundColor: 'rgb(255,255,255)',
+          penColor: 'rgb(40,37,29)'
+        });
+
+        const resizeCanvas = () => {
+          const ratio = Math.max(window.devicePixelRatio || 1, 1);
+          canvas.width = canvas.offsetWidth * ratio;
+          canvas.height = canvas.offsetHeight * ratio;
+          canvas.getContext('2d').scale(ratio, ratio);
+          signaturePad.current.clear();
+        };
+
+        window.addEventListener('resize', resizeCanvas);
+        setTimeout(resizeCanvas, 100);
+        onReady && onReady(signaturePad.current);
+
+        return () => window.removeEventListener('resize', resizeCanvas);
+      }, [onReady]);
+
+      return <canvas ref={canvasRef} className={`w-full h-52 bg-white rounded-2xl border border-[#e8dfd1] cursor-crosshair ${className}`}></canvas>;
+    };
+
+    const ModalShell = ({ icon, iconClass, title, subtitle, children, onClose }) => (
+      <dialog className="modal modal-open">
+        <div className="modal-box modal-shell max-w-3xl p-0 overflow-hidden">
+          <div className="px-6 sm:px-8 py-6 border-b border-[#efe6d8] bg-[linear-gradient(180deg,#fffdf8,#fbf8f1)]">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-4">
+                <div className={`w-12 h-12 rounded-2xl grid place-items-center border ${iconClass}`}>
+                  <i className={`fas ${icon} text-lg`}></i>
+                </div>
+                <div>
+                  <h3 className="text-xl font-extrabold tracking-tight text-stone-900">{title}</h3>
+                  {subtitle ? <p className="text-sm text-stone-500 mt-1">{subtitle}</p> : null}
+                </div>
+              </div>
+              <button onClick={onClose} className="btn btn-sm btn-circle btn-ghost text-stone-500 hover:bg-stone-100"><i className="fas fa-xmark"></i></button>
+            </div>
+          </div>
+          <div className="px-6 sm:px-8 py-6">{children}</div>
+        </div>
+      </dialog>
+    );
+
+    const ApprovalModal = ({ onConfirm, onCancel, isLoading }) => {
+      const [method, setMethod] = useState('draw');
+      const [signaturePad, setSignaturePad] = useState(null);
+      const [file, setFile] = useState(null);
+
+      const handleFileChange = useCallback((e) => {
+        const selectedFile = e.target.files?.[0];
+        if (!selectedFile) return;
+        if (!['image/png', 'image/jpeg', 'image/jpg'].includes(selectedFile.type)) {
+          NotificationSystem.show('Solo se permiten archivos PNG, JPG o JPEG', 'error');
+          return;
+        }
+        if (selectedFile.size > 5 * 1024 * 1024) {
+          NotificationSystem.show('El archivo es demasiado grande (máximo 5MB)', 'error');
+          return;
+        }
+        setFile(selectedFile);
+      }, []);
+
+      const handleConfirm = useCallback(() => {
+        if (method === 'draw') {
+          if (signaturePad && !signaturePad.isEmpty()) {
+            const dataURL = signaturePad.toDataURL('image/png');
+            onConfirm({ method: 'draw', data: dataURL.split(',')[1], timestamp: new Date().toISOString() });
+          } else {
+            NotificationSystem.show('Por favor, provea una firma', 'error');
+          }
+        } else {
+          if (!file) {
+            NotificationSystem.show('Por favor, seleccione un archivo', 'error');
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const [, base64data] = e.target.result.split(',');
+            onConfirm({ method: 'upload', data: base64data, mimeType: file.type, fileName: file.name, timestamp: new Date().toISOString() });
+          };
+          reader.readAsDataURL(file);
+        }
+      }, [method, signaturePad, file, onConfirm]);
+
+      return (
+        <ModalShell
+          icon="fa-signature"
+          iconClass="bg-emerald-50 border-emerald-200 text-emerald-600"
+          title="Confirmar aprobación"
+          subtitle="Selecciona el método de firma para completar la aprobación del permiso."
+          onClose={onCancel}
+        >
+          <div className="flex flex-wrap gap-2 mb-5">
+            <button onClick={() => setMethod('draw')} disabled={isLoading} className={`px-4 py-2.5 rounded-2xl text-sm font-semibold border ${method === 'draw' ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-600 border-[#e8dfd1]'}`}>
+              <i className="fas fa-pen-nib mr-2"></i>Dibujar firma
+            </button>
+            <button onClick={() => setMethod('upload')} disabled={isLoading} className={`px-4 py-2.5 rounded-2xl text-sm font-semibold border ${method === 'upload' ? 'bg-stone-900 text-white border-stone-900' : 'bg-white text-stone-600 border-[#e8dfd1]'}`}>
+              <i className="fas fa-upload mr-2"></i>Subir archivo
+            </button>
+          </div>
+
+          {method === 'draw' ? (
+            <div className="space-y-4 fade-up">
+              <div className="p-4 rounded-2xl bg-stone-50 border border-[#eee5d8] text-sm text-stone-500">
+                Firma dentro del recuadro. Si cambias el tamaño de pantalla, el lienzo se reinicia para evitar inconsistencias.
+              </div>
+              <SignaturePadComponent onReady={setSignaturePad} />
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-stone-500">Formato recomendado: firma legible en trazos continuos.</span>
+                <button onClick={() => signaturePad?.clear()} className="btn btn-soft rounded-2xl" disabled={isLoading}>
+                  <i className="fas fa-eraser mr-2"></i>Limpiar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4 fade-up">
+              <div className="p-4 rounded-2xl bg-stone-50 border border-[#eee5d8] text-sm text-stone-500">
+                Sube una imagen en formato PNG, JPG o JPEG con tamaño máximo de 5 MB.
+              </div>
+              <input type="file" onChange={handleFileChange} accept="image/png,image/jpeg,image/jpg" className="file-input w-full soft-file" disabled={isLoading} />
+              {file ? (
+                <div className="panel-soft p-4 rounded-2xl">
+                  <p className="text-sm text-stone-500">Archivo seleccionado</p>
+                  <p className="font-semibold text-stone-800 mt-1 break-all">{file.name}</p>
+                </div>
+              ) : null}
+            </div>
+          )}
+
+          <div className="mt-8 flex flex-col-reverse sm:flex-row justify-end gap-3">
+            <button onClick={onCancel} disabled={isLoading} className="btn btn-soft rounded-2xl">Cancelar</button>
+            <button onClick={handleConfirm} disabled={isLoading} className="btn btn-brand rounded-2xl min-w-52">
+              {isLoading ? <><Spinner size="sm" /><span className="ml-2">Procesando...</span></> : <><i className="fas fa-check mr-2"></i>Confirmar aprobación</>}
+            </button>
+          </div>
+        </ModalShell>
+      );
+    };
+
+    const RejectionModal = ({ onConfirm, onCancel, isLoading }) => {
+      const [reason, setReason] = useState('');
+      const [suggestions, setSuggestions] = useState('');
+
+      const handleConfirm = useCallback(() => {
+        if (reason.trim().length < 10) {
+          NotificationSystem.show('El motivo debe tener al menos 10 caracteres', 'error');
+          return;
+        }
+        onConfirm(reason.trim(), suggestions.trim());
+      }, [reason, suggestions, onConfirm]);
+
+      return (
+        <ModalShell
+          icon="fa-ban"
+          iconClass="bg-red-50 border-red-200 text-red-600"
+          title="Registrar rechazo"
+          subtitle="Documenta el motivo y, si aplica, deja recomendaciones para el empleado."
+          onClose={onCancel}
+        >
+          <div className="space-y-5">
+            <div>
+              <label className="text-sm font-semibold text-stone-700 block mb-2">Motivo del rechazo</label>
+              <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows="5" className="textarea w-full soft-textarea" placeholder="Describe el motivo del rechazo..." disabled={isLoading}></textarea>
+              <p className={`text-xs mt-2 ${reason.trim().length >= 10 ? 'text-emerald-600' : 'text-stone-500'}`}>{reason.trim().length}/10 caracteres mínimos</p>
+            </div>
+            <div>
+              <label className="text-sm font-semibold text-stone-700 block mb-2">Sugerencias (opcional)</label>
+              <textarea value={suggestions} onChange={(e) => setSuggestions(e.target.value)} rows="4" className="textarea w-full soft-textarea" placeholder="Sugerencias para el empleado..." disabled={isLoading}></textarea>
+            </div>
+          </div>
+
+          <div className="mt-8 flex flex-col-reverse sm:flex-row justify-end gap-3">
+            <button onClick={onCancel} disabled={isLoading} className="btn btn-soft rounded-2xl">Cancelar</button>
+            <button onClick={handleConfirm} disabled={isLoading || reason.trim().length < 10} className="btn bg-red-600 hover:bg-red-700 text-white border-0 rounded-2xl min-w-48">
+              {isLoading ? <><Spinner size="sm" /><span className="ml-2">Procesando...</span></> : <><i className="fas fa-xmark mr-2"></i>Confirmar rechazo</>}
+            </button>
+          </div>
+        </ModalShell>
+      );
+    };
+
+    const DetailsModal = ({ permiso, onClose }) => {
+      if (!permiso) return null;
+      const displayPermiso = { ...permiso };
+      const soporteUrl = displayPermiso.soportesAdjuntados;
+      delete displayPermiso.soportesAdjuntados;
+
+      return (
+        <ModalShell
+          icon="fa-circle-info"
+          iconClass="bg-blue-50 border-blue-200 text-blue-600"
+          title="Detalles del permiso"
+          subtitle="Consulta la información completa registrada para esta solicitud."
+          onClose={onClose}
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {Object.entries(displayPermiso).map(([key, value]) => (
+              <div key={key} className="panel-soft p-4 rounded-2xl">
+                <span className="meta-label">{key.replace(/([A-Z])/g, ' $1').trim()}</span>
+                <div className="text-sm sm:text-base text-stone-800 break-words">{String(value || '—')}</div>
+              </div>
+            ))}
+            {soporteUrl ? (
+              <div className="panel-soft p-4 rounded-2xl md:col-span-2">
+                <span className="meta-label">Soporte adjunto</span>
+                <a href={soporteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-brand-700 font-semibold hover:underline">
+                  <i className="fas fa-paperclip"></i>Ver documento
+                </a>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="mt-8 flex justify-end">
+            <button onClick={onClose} className="btn btn-soft rounded-2xl min-w-32">Cerrar</button>
+          </div>
+        </ModalShell>
+      );
+    };
+
+    const PermissionCard = ({ permiso, onView, onReject, onApprove, disabled }) => {
+      const meta = getPriorityMeta(permiso);
+      const duration = parseInt(permiso.duracionMinutos, 10);
+      const exceedsDuration = !isNaN(duration) && duration > 180;
+      const hour = parseTimeToHour24(permiso.horaSalida);
+      const isNightly = hour !== -1 && (hour >= 19 || hour < 5);
+      const chips = [];
+      if (meta.level === 'critical') chips.push({ label: meta.label, tone: 'chip-critical', icon: meta.icon });
+      else if (exceedsDuration) chips.push({ label: 'Más de 3 horas', tone: 'chip-high', icon: 'fa-clock' });
+      if (isNightly) chips.push({ label: 'Nocturno', tone: 'chip-night', icon: 'fa-moon' });
+      if (!chips.length) chips.push({ label: 'Normal', tone: 'chip-normal', icon: 'fa-circle-check' });
+
+      return (
+        <article className={`permission-card priority-${meta.level === 'night' ? 'night' : meta.level} p-4 fade-up`}>
+          <div className="flex items-start justify-between gap-3 mb-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-[1.03rem] font-extrabold tracking-tight text-stone-900 truncate max-w-[70%]">{permiso.nombreEmpleado}</h3>
+                <span className="status-chip chip-neutral font-mono">{permiso.id}</span>
+              </div>
+              <p className="text-[13px] text-stone-500 mt-1">Pendiente de decisión.</p>
+            </div>
+            <span className={`status-chip ${meta.tone}`}>
+              <i className={`fas ${meta.icon}`}></i>{meta.label}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-2 mb-3">
+            {chips.map((chip, index) => (
+              <span key={index} className={`status-chip ${chip.tone}`}>
+                <i className={`fas ${chip.icon}`}></i>{chip.label}
+              </span>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 mb-3 text-sm">
+            <div>
+              <span className="meta-label">Fecha</span>
+              <div className="font-semibold text-stone-800 leading-tight">{permiso.fechaPermiso || '—'}</div>
+            </div>
+            <div>
+              <span className="meta-label">Área</span>
+              <div className="font-semibold text-stone-800 leading-tight truncate">{permiso.area || '—'}</div>
+            </div>
+            <div>
+              <span className="meta-label">Hora salida</span>
+              <div className="font-semibold text-stone-800 leading-tight">{permiso.horaSalida || '—'}</div>
+            </div>
+            <div>
+              <span className="meta-label">Duración</span>
+              <div className="font-semibold text-stone-800 leading-tight">{permiso.duracionMinutos || 'N/A'} min</div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-[#fcfbf8] border border-[#eee7db] px-3.5 py-3 mb-3">
+            <span className="meta-label">Motivo</span>
+            <p className="text-sm text-stone-600 leading-5 line-clamp-2">{permiso.motivo || 'Sin motivo registrado.'}</p>
+          </div>
+
+          <div className="flex items-center gap-2 pt-1">
+            <button onClick={onView} className="btn btn-soft btn-sm rounded-xl px-3">
+              <i className="fas fa-eye"></i>
+              <span className="hidden sm:inline ml-1">Ver</span>
+            </button>
+            <button onClick={onReject} className="btn btn-sm bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-xl px-3" disabled={disabled}>
+              <i className="fas fa-xmark"></i>
+              <span className="ml-1">Rechazar</span>
+            </button>
+            <button onClick={onApprove} className="btn btn-brand btn-sm rounded-xl px-4 ml-auto" disabled={disabled}>
+              <i className="fas fa-check"></i>
+              <span className="ml-1">Aprobar</span>
+            </button>
+          </div>
+        </article>
+      );
+    };
+
+    function ConsultaView() {
+      const [pendingPermissions, setPendingPermissions] = useState([]);
+      const [isLoading, setIsLoading] = useState(true);
+      const [selectedPermiso, setSelectedPermiso] = useState(null);
+      const [actionState, setActionState] = useState({ type: null, id: null });
+      const [isActionLoading, setIsActionLoading] = useState(false);
+      const [filters, setFilters] = useState({ search: '', urgency: 'all' });
+      const debouncedSearch = useDebounce(filters.search, APP_CONFIG.DEBOUNCE_DELAY);
+
+      useEffect(() => {
+        const loadPermissions = async () => {
+          try {
+            setIsLoading(true);
+            const jsonString = await server.obtenerPendientesPorJefe();
+            const data = JSON.parse(jsonString);
+            setPendingPermissions(Array.isArray(data) ? data : []);
+            if (!Array.isArray(data)) NotificationSystem.show('Error en formato de datos', 'warning');
+          } catch (error) {
+            console.error('Error al obtener permisos:', error);
+            setPendingPermissions([]);
+            NotificationSystem.show(`Error al cargar permisos: ${error.message}`, 'error');
+          } finally {
+            setIsLoading(false);
+          }
+        };
+        loadPermissions();
+      }, []);
+
+      const filteredPermissions = useMemo(() => {
+        return pendingPermissions.filter(permiso => {
+          const matchesSearch = !debouncedSearch ||
+            permiso.nombreEmpleado?.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+            permiso.id?.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+            permiso.motivo?.toLowerCase().includes(debouncedSearch.toLowerCase());
+
+          if (!matchesSearch) return false;
+          if (filters.urgency === 'all') return true;
+
+          const duration = parseInt(permiso.duracionMinutos, 10);
+          const isInvalidTime = !isNaN(duration) && duration < 0;
+          const exceedsDuration = !isNaN(duration) && duration > 180;
+          const hour = parseTimeToHour24(permiso.horaSalida);
+          const isNightly = hour !== -1 && (hour >= 19 || hour < 5);
+
+          switch (filters.urgency) {
+            case 'critical': return isInvalidTime || (exceedsDuration && isNightly);
+            case 'high': return exceedsDuration || isNightly;
+            case 'normal': return !isInvalidTime && !exceedsDuration && !isNightly;
+            default: return true;
+          }
+        });
+      }, [pendingPermissions, debouncedSearch, filters.urgency]);
+
+      const stats = useMemo(() => {
+        let critical = 0, high = 0, normal = 0;
+        filteredPermissions.forEach(p => {
+          const level = getPriorityMeta(p).level;
+          if (level === 'critical') critical++;
+          else if (level === 'high' || level === 'night') high++;
+          else normal++;
+        });
+        return { total: filteredPermissions.length, critical, high, normal };
+      }, [filteredPermissions]);
+
+      const handleAction = useCallback(async (actionFn, successMsg, errorMsgPrefix) => {
+        setIsActionLoading(true);
+        try {
+          await actionFn();
+          NotificationSystem.show(successMsg, 'success');
+          setPendingPermissions(current => current.filter(p => p.id !== actionState.id));
+          CacheManager.invalidatePattern('obtenerPendientesPorJefe');
+        } catch (e) {
+          console.error('Error en acción:', e.message);
+          NotificationSystem.show(`${errorMsgPrefix}: ${e.message}`, 'error');
+        } finally {
+          setActionState({ type: null, id: null });
+          setIsActionLoading(false);
+        }
+      }, [actionState.id]);
+
+      const handleApprove = useCallback((approvalData) => {
+        handleAction(async () => {
+          // La auditoría se registra en el servidor dentro de aprobarSolicitud.
+          await server.aprobarSolicitud(actionState.id, approvalData);
+        }, 'Permiso aprobado exitosamente', 'Error al aprobar el permiso');
+      }, [actionState.id, handleAction]);
+
+      const handleReject = useCallback((reason, suggestions) => {
+        if (!reason?.trim()) {
+          setActionState({ type: null, id: null });
+          return;
+        }
+        handleAction(async () => {
+          // La auditoría se registra en el servidor dentro de rechazarSolicitud.
+          await server.rechazarSolicitud(actionState.id, reason, suggestions);
+        }, 'Permiso rechazado correctamente', 'Error al rechazar el permiso');
+      }, [actionState.id, handleAction]);
+
+      if (isLoading) {
+        return (
+          <div className="p-1">
+            <PageIntro title="Permisos pendientes" subtitle="Cargando la bandeja de aprobación con las solicitudes más recientes." />
+            <LoadingSkeleton rows={5} />
+          </div>
+        );
+      }
+
+      return (
+        <div className="p-1 custom-scroll">
+          <PageIntro
+            title="Permisos pendientes"
+            subtitle="Revisa, prioriza y resuelve las solicitudes pendientes con mejor visibilidad de riesgo y contexto."
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 fade-up">
+            <div className="metric-card p-5">
+              <p className="text-sm text-stone-500">Pendientes visibles</p>
+              <p className="text-3xl font-extrabold tracking-tight text-stone-900 mt-2">{stats.total}</p>
+            </div>
+            <div className="metric-card p-5">
+              <p className="text-sm text-stone-500">Prioridad alta/crítica</p>
+              <p className="text-3xl font-extrabold tracking-tight text-amber-600 mt-2">{stats.critical + stats.high}</p>
+            </div>
+            <div className="metric-card p-5">
+              <p className="text-sm text-stone-500">Dentro de política</p>
+              <p className="text-3xl font-extrabold tracking-tight text-emerald-600 mt-2">{stats.normal}</p>
+            </div>
+          </div>
+
+          <div className="toolbar mb-6 fade-up">
+            <div className="flex flex-col xl:flex-row gap-4 xl:items-center xl:justify-between">
+              <div className="flex flex-col sm:flex-row gap-3 flex-1">
+                <label className="input input-bordered soft-input flex items-center gap-2 w-full xl:max-w-md">
+                  <i className="fas fa-magnifying-glass text-stone-400"></i>
+                  <input type="text" className="grow" placeholder="Buscar por empleado, ID o motivo..." value={filters.search} onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))} />
+                </label>
+                <select className="select select-bordered soft-select w-full sm:max-w-xs" value={filters.urgency} onChange={(e) => setFilters(prev => ({ ...prev, urgency: e.target.value }))}>
+                  <option value="all">Todas las prioridades</option>
+                  <option value="critical">Críticas</option>
+                  <option value="high">Alta prioridad</option>
+                  <option value="normal">Normales</option>
+                </select>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <span className="status-chip chip-critical"><i className="fas fa-triangle-exclamation"></i>{stats.critical} críticas</span>
+                <span className="status-chip chip-high"><i className="fas fa-clock"></i>{stats.high} altas</span>
+                <span className="status-chip chip-normal"><i className="fas fa-circle-check"></i>{stats.normal} normales</span>
+              </div>
+            </div>
+          </div>
+
+          {filteredPermissions.length === 0 ? (
+            <EmptyState
+              icon={pendingPermissions.length === 0 ? 'fa-check-double' : 'fa-filter-circle-xmark'}
+              title={pendingPermissions.length === 0 ? 'No tienes permisos pendientes' : 'No hay coincidencias con los filtros'}
+              description={pendingPermissions.length === 0 ? 'La bandeja está al día. No hay solicitudes pendientes de aprobación.' : 'Ajusta la búsqueda o la prioridad para ver más resultados.'}
+            />
+          ) : (
+            <div className="grid grid-cols-1 xl:grid-cols-2 2xl:grid-cols-2 gap-4">
+              {filteredPermissions.map(permiso => (
+                <PermissionCard
+                  key={permiso.id}
+                  permiso={permiso}
+                  onView={() => setSelectedPermiso(permiso)}
+                  onReject={() => setActionState({ type: 'reject', id: permiso.id })}
+                  onApprove={() => setActionState({ type: 'approve', id: permiso.id })}
+                  disabled={isActionLoading}
+                />
+              ))}
+            </div>
+          )}
+
+          {selectedPermiso && <DetailsModal permiso={selectedPermiso} onClose={() => setSelectedPermiso(null)} />}
+          {actionState.type === 'reject' && <RejectionModal onConfirm={handleReject} onCancel={() => setActionState({ type: null, id: null })} isLoading={isActionLoading} />}
+          {actionState.type === 'approve' && <ApprovalModal onConfirm={handleApprove} onCancel={() => setActionState({ type: null, id: null })} isLoading={isActionLoading} />}
+        </div>
+      );
+    }
+
+    function HistoricoView() {
+      const [history, setHistory] = useState([]);
+      const [isLoading, setIsLoading] = useState(true);
+      const [currentPage, setCurrentPage] = useState(1);
+      const [totalPages, setTotalPages] = useState(0);
+      const [filters, setFilters] = useState({ searchTerm: '', status: 'todos' });
+      const [appliedFilters, setAppliedFilters] = useState({ searchTerm: '', status: 'todos' });
+      const PAGE_SIZE = APP_CONFIG.PAGINATION_SIZE;
+
+      useEffect(() => {
+        const fetchHistory = async () => {
+          setIsLoading(true);
+          try {
+            const { records, totalRecords } = await server.obtenerHistorialPorJefe(currentPage, PAGE_SIZE, appliedFilters);
+            setHistory(records || []);
+            setTotalPages(Math.ceil((totalRecords || 0) / PAGE_SIZE));
+          } catch (error) {
+            console.error('Error al obtener historial:', error);
+            setHistory([]);
+            NotificationSystem.show(`Error al cargar historial: ${error.message}`, 'error');
+          } finally {
+            setIsLoading(false);
+          }
+        };
+        fetchHistory();
+      }, [currentPage, appliedFilters]);
+
+      const handleFilterChange = useCallback((e) => {
+        setFilters(prev => ({ ...prev, [e.target.name]: e.target.value }));
+      }, []);
+
+      const applyFilters = useCallback(() => {
+        setCurrentPage(1);
+        setAppliedFilters(filters);
+        CacheManager.invalidatePattern('obtenerHistorialPorJefe');
+      }, [filters]);
+
+      const downloadCSV = useCallback(() => {
+        try {
+          const headers = ['ID', 'Nombre Empleado', 'Fecha Permiso', 'Estado', 'Fecha Gestión'];
+          const rows = history.map(p => [p.id, p.nombreEmpleado, p.fechaPermiso, p.estado, p.fechaAprobacion]);
+          const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+          const link = document.createElement('a');
+          link.setAttribute('href', encodeURI(csvContent));
+          link.setAttribute('download', `reporte_permisos_${new Date().toISOString().split('T')[0]}.csv`);
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          NotificationSystem.show('Reporte descargado exitosamente', 'success');
+        } catch (error) {
+          NotificationSystem.show('Error al descargar reporte', 'error');
+        }
+      }, [history]);
+
+      const summary = useMemo(() => {
+        const approved = history.filter(item => item.estado === 'Aprobado').length;
+        const rejected = history.filter(item => item.estado === 'Rechazado').length;
+        return { visible: history.length, approved, rejected };
+      }, [history]);
+
+      if (isLoading) {
+        return (
+          <div className="p-1">
+            <PageIntro title="Historial de permisos" subtitle="Cargando resultados paginados y filtros aplicados." />
+            <LoadingSkeleton rows={6} />
+          </div>
+        );
+      }
+
+      return (
+        <div className="p-1 custom-scroll">
+          <PageIntro
+            title="Historial de permisos"
+            subtitle="Consulta decisiones anteriores, filtra por estado y exporta el resultado actual a CSV."
+            actions={(
+              <button onClick={downloadCSV} className="btn btn-brand rounded-2xl">
+                <i className="fas fa-file-csv mr-2"></i>Descargar CSV
+              </button>
+            )}
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 fade-up">
+            <div className="metric-card p-5"><p className="text-sm text-stone-500">Registros visibles</p><p className="text-3xl font-extrabold mt-2">{summary.visible}</p></div>
+            <div className="metric-card p-5"><p className="text-sm text-stone-500">Aprobados</p><p className="text-3xl font-extrabold mt-2 text-emerald-600">{summary.approved}</p></div>
+            <div className="metric-card p-5"><p className="text-sm text-stone-500">Rechazados</p><p className="text-3xl font-extrabold mt-2 text-red-600">{summary.rejected}</p></div>
+          </div>
+
+          <div className="toolbar mb-6 fade-up">
+            <div className="flex flex-col lg:flex-row gap-3 lg:items-center">
+              <input type="text" name="searchTerm" placeholder="Buscar por ID o nombre..." value={filters.searchTerm} onChange={handleFilterChange} className="input input-bordered soft-input flex-1" />
+              <select name="status" value={filters.status} onChange={handleFilterChange} className="select select-bordered soft-select w-full lg:w-56">
+                <option value="todos">Todos los estados</option>
+                <option value="Aprobado">Aprobado</option>
+                <option value="Rechazado">Rechazado</option>
+              </select>
+              <button onClick={applyFilters} className="btn btn-brand rounded-2xl lg:min-w-40"><i className="fas fa-filter mr-2"></i>Aplicar</button>
+            </div>
+          </div>
+
+          <div className="table-shell fade-up">
+            <div className="overflow-x-auto custom-scroll">
+              <table className="table">
+                <thead>
+                  <tr className="bg-[#fbf8f1] text-stone-600">
+                    <th>ID</th>
+                    <th>Empleado</th>
+                    <th>Fecha permiso</th>
+                    <th>Estado</th>
+                    <th>Fecha gestión</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {history.length ? history.map((p) => (
+                    <tr key={p.id} className="hover:bg-[#fcfbf8]">
+                      <td className="font-mono text-xs font-semibold">{p.id}</td>
+                      <td className="font-medium text-stone-800">{p.nombreEmpleado}</td>
+                      <td>{p.fechaPermiso}</td>
+                      <td>
+                        <span className={`status-chip ${p.estado === 'Aprobado' ? 'chip-normal' : 'chip-critical'}`}>{p.estado}</span>
+                      </td>
+                      <td>{p.fechaAprobacion}</td>
+                    </tr>
+                  )) : (
+                    <tr>
+                      <td colSpan="5" className="py-12"><EmptyState icon="fa-folder-open" title="Sin resultados" description="No se encontraron registros para los filtros aplicados." /></td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {totalPages > 1 ? (
+            <div className="flex justify-center mt-6 fade-up">
+              <div className="join shadow-soft">
+                <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} className="join-item btn btn-soft">Anterior</button>
+                <button className="join-item btn btn-soft pointer-events-none">Página {currentPage} de {totalPages}</button>
+                <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} className="join-item btn btn-soft">Siguiente</button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      );
+    }
+
+    function DashboardView() {
+      const [data, setData] = useState(null);
+      const [isLoading, setIsLoading] = useState(true);
+      const [error, setError] = useState(null);
+
+      const getInitialDates = useCallback(() => {
+        const endDate = new Date();
+        const startDate = new Date();
+        startDate.setDate(1);
+        return { start: formatDateISO(startDate), end: formatDateISO(endDate) };
+      }, []);
+
+      const [dateRange, setDateRange] = useState(getInitialDates());
+      const [appliedDateRange, setAppliedDateRange] = useState(getInitialDates());
+
+      useEffect(() => {
+        const fetchData = async () => {
+          setIsLoading(true);
+          setError(null);
+          try {
+            const dashboardData = await server.obtenerDatosDashboard(appliedDateRange.start, appliedDateRange.end);
+            setData(dashboardData);
+          } catch (error) {
+            console.error('Error cargando dashboard:', error);
+            setError(error.message);
+            NotificationSystem.show(`Error al cargar dashboard: ${error.message}`, 'error');
+          } finally {
+            setIsLoading(false);
+          }
+        };
+        fetchData();
+      }, [appliedDateRange]);
+
+      const handleDateChange = useCallback((e) => {
+        setDateRange(prev => ({ ...prev, [e.target.name]: e.target.value }));
+      }, []);
+
+      const applyFilter = useCallback(() => {
+        setAppliedDateRange(dateRange);
+        CacheManager.invalidatePattern('obtenerDatosDashboard');
+      }, [dateRange]);
+
+      if (isLoading) {
+        return (
+          <div className="p-1">
+            <PageIntro title="Dashboard analítico" subtitle="Cargando métricas y distribución de permisos para el rango seleccionado." />
+            <LoadingSkeleton rows={4} />
+          </div>
+        );
+      }
+
+      if (error) {
+        return (
+          <div className="p-1">
+            <EmptyState icon="fa-triangle-exclamation" title="Error al cargar el dashboard" description={error} />
+          </div>
+        );
+      }
+
+      if (!data || data.totalPermisos === 0) {
+        return (
+          <div className="p-1 custom-scroll">
+            <PageIntro title="Dashboard analítico" subtitle="No hay datos disponibles para el rango de fechas seleccionado." />
+            <div className="toolbar mb-6">
+              <div className="flex flex-col sm:flex-row gap-3 items-center">
+                <input type="date" name="start" value={dateRange.start} onChange={handleDateChange} className="input input-bordered soft-input w-full sm:w-auto" />
+                <input type="date" name="end" value={dateRange.end} onChange={handleDateChange} className="input input-bordered soft-input w-full sm:w-auto" />
+                <button onClick={applyFilter} className="btn btn-brand rounded-2xl w-full sm:w-auto">Aplicar filtro</button>
+              </div>
+            </div>
+            <EmptyState icon="fa-chart-column" title="Sin datos para este rango" description="Amplía el rango de fechas o verifica que existan registros cargados en el periodo seleccionado." />
+          </div>
+        );
+      }
+
+      const areaLabels = Object.keys(data.areaCount || {});
+      const areaValues = Object.values(data.areaCount || {});
+      const motivoLabels = Object.keys(data.motivoCount || {});
+      const motivoValues = Object.values(data.motivoCount || {});
+      const topArea = areaLabels[0] || '—';
+      const topReason = motivoLabels[0] || '—';
+
+      const chartData = {
+        area: {
+          labels: areaLabels,
+          datasets: [{
+            label: 'Permisos por área',
+            data: areaValues,
+            borderRadius: 10,
+            backgroundColor: ['#a08c4a', '#c6af69', '#ddcb97', '#8f793e', '#6c5b2f']
+          }]
+        },
+        motivo: {
+          labels: motivoLabels,
+          datasets: [{
+            label: 'Distribución por motivo',
+            data: motivoValues,
+            backgroundColor: ['#a08c4a', '#22c55e', '#f59e0b', '#3b82f6', '#ef4444', '#8b5cf6'],
+            borderWidth: 0
+          }]
+        },
+        mes: {
+          labels: data.monthLabels || [],
+          datasets: [{
+            label: 'Tendencia mensual',
+            data: data.monthData || [],
+            borderColor: '#a08c4a',
+            backgroundColor: 'rgba(160,140,74,0.14)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 4,
+            pointHoverRadius: 5,
+            pointBackgroundColor: '#a08c4a'
+          }]
+        }
+      };
+
+      return (
+        <div className="p-1 custom-scroll">
+          <PageIntro title="Dashboard analítico" subtitle="Visualiza volumen, distribución y tendencia de permisos en el rango seleccionado." />
+
+          <div className="toolbar mb-6 fade-up">
+            <div className="flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <input type="date" name="start" value={dateRange.start} onChange={handleDateChange} className="input input-bordered soft-input" />
+                <input type="date" name="end" value={dateRange.end} onChange={handleDateChange} className="input input-bordered soft-input" />
+                <button onClick={applyFilter} className="btn btn-brand rounded-2xl"><i className="fas fa-calendar-check mr-2"></i>Aplicar filtro</button>
+              </div>
+              <div className="text-sm text-stone-500">Rango activo: <span className="font-semibold text-stone-700">{appliedDateRange.start}</span> a <span className="font-semibold text-stone-700">{appliedDateRange.end}</span></div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 fade-up">
+            <div className="metric-card p-5"><p className="text-sm text-stone-500">Total de permisos</p><p className="text-4xl font-extrabold tracking-tight text-stone-900 mt-2">{data.totalPermisos}</p></div>
+            <div className="metric-card p-5"><p className="text-sm text-stone-500">Área con más registros</p><p className="text-xl font-bold text-stone-900 mt-2">{topArea}</p></div>
+            <div className="metric-card p-5"><p className="text-sm text-stone-500">Motivo principal</p><p className="text-xl font-bold text-stone-900 mt-2">{topReason}</p></div>
+          </div>
+
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 mb-5">
+            <section className="panel p-5 h-[380px] fade-up">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-lg font-bold text-stone-900">Permisos por área</h3>
+                  <p className="text-sm text-stone-500">Comparativo por áreas registradas.</p>
+                </div>
+              </div>
+              <ChartComponent type="bar" data={chartData.area} options={{ plugins: { legend: { display: false } } }} />
+            </section>
+
+            <section className="panel p-5 h-[380px] fade-up">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-lg font-bold text-stone-900">Distribución por motivos</h3>
+                  <p className="text-sm text-stone-500">Participación de cada motivo en el periodo.</p>
+                </div>
+              </div>
+              <ChartComponent type="doughnut" data={chartData.motivo} options={{ cutout: '62%' }} />
+            </section>
+          </div>
+
+          <section className="panel p-5 h-[400px] fade-up">
+            <div className="mb-4">
+              <h3 className="text-lg font-bold text-stone-900">Tendencia mensual</h3>
+              <p className="text-sm text-stone-500">Evolución temporal del volumen de permisos.</p>
+            </div>
+            <ChartComponent type="line" data={chartData.mes} />
+          </section>
+        </div>
+      );
+    }
+
+    function App() {
+      const [view, setView] = useState('consulta');
+      const [userRole, setUserRole] = useState(null);
+      const [isLoadingRole, setIsLoadingRole] = useState(true);
+      const [error, setError] = useState(null);
+
+      useEffect(() => {
+        const loadUserRole = async () => {
+          try {
+            const userData = await server.obtenerRolParaFrontend();
+            setUserRole(userData.rol);
+          } catch (err) {
+            console.error('Error al obtener el rol del usuario:', err);
+            setError(err.message);
+            setUserRole('Aprobador');
+            NotificationSystem.show('Error al cargar permisos de usuario. Usando permisos básicos.', 'warning');
+          } finally {
+            setIsLoadingRole(false);
+          }
+        };
+        loadUserRole();
+      }, []);
+
+      const handleNavigation = useCallback((newView) => {
+        if (newView === 'dashboard' && userRole !== 'Admin') {
+          NotificationSystem.show('No tienes permisos para acceder al dashboard', 'error');
+          return;
+        }
+        setView(newView);
+      }, [userRole]);
+
+      if (isLoadingRole) {
+        return (
+          <div className="min-h-screen grid place-items-center px-4">
+            <div className="panel p-10 text-center max-w-md w-full fade-up">
+              <div className="w-16 h-16 rounded-3xl bg-white border border-[#eadfcd] grid place-items-center mx-auto mb-4 shadow-sm">
+                <Spinner size="lg" />
+              </div>
+              <h2 className="text-xl font-extrabold text-stone-900">Cargando sistema</h2>
+              <p className="text-stone-500 mt-2">Preparando la experiencia y validando permisos de acceso.</p>
+            </div>
+          </div>
+        );
+      }
+
+      if (error && !userRole) {
+        return (
+          <div className="min-h-screen grid place-items-center px-4">
+            <div className="panel p-8 max-w-lg w-full text-center fade-up">
+              <div className="w-16 h-16 rounded-3xl bg-red-50 border border-red-200 grid place-items-center mx-auto mb-4">
+                <i className="fas fa-triangle-exclamation text-red-600 text-2xl"></i>
+              </div>
+              <h2 className="text-xl font-extrabold text-stone-900">Error del sistema</h2>
+              <p className="text-stone-500 mt-2">{error}</p>
+              <button onClick={() => window.location.reload()} className="btn btn-brand rounded-2xl mt-6">
+                <i className="fas fa-rotate-right mr-2"></i>Reintentar
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="min-h-screen">
+          <Header view={view} setView={handleNavigation} userRole={userRole} />
+          <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+            {view === 'consulta' && <ConsultaView />}
+            {view === 'dashboard' && userRole === 'Admin' && <DashboardView />}
+            {view === 'historico' && <HistoricoView />}
+          </main>
+          <Footer />
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

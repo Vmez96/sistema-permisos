@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Mis Permisos</title>
+
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+
+    <style>
+        /* === RESET & BASE === */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            /* Brand tokens */
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --primary-active: #3730a3;
+            --primary-light: rgba(79,70,229,0.10);
+
+            --success-bg: #dcfce7;
+            --success-text: #15803d;
+            --success-border: #bbf7d0;
+            --danger-bg: #fee2e2;
+            --danger-text: #b91c1c;
+            --danger-border: #fecaca;
+            --warning-bg: #fef9c3;
+            --warning-text: #92400e;
+            --warning-border: #fde68a;
+
+            /* Spacing */
+            --s1: 0.25rem;  /* 4px */
+            --s2: 0.5rem;   /* 8px */
+            --s3: 0.75rem;  /* 12px */
+            --s4: 1rem;     /* 16px */
+            --s5: 1.25rem;  /* 20px */
+            --s6: 1.5rem;   /* 24px */
+            --s8: 2rem;     /* 32px */
+
+            /* Type scale — fluid */
+            --text-xs:   clamp(0.75rem, 0.7rem + 0.25vw, 0.8125rem);
+            --text-sm:   clamp(0.875rem, 0.82rem + 0.28vw, 0.9375rem);
+            --text-base: clamp(0.9375rem, 0.88rem + 0.3vw, 1rem);
+            --text-lg:   clamp(1rem, 0.95rem + 0.35vw, 1.125rem);
+            --text-xl:   clamp(1.125rem, 1rem + 0.6vw, 1.375rem);
+
+            /* Radius */
+            --r-sm: 0.5rem;
+            --r-md: 0.75rem;
+            --r-lg: 1rem;
+            --r-xl: 1.25rem;
+            --r-2xl: 1.5rem;
+            --r-full: 9999px;
+
+            /* Transitions */
+            --t: 160ms cubic-bezier(0.16, 1, 0.3, 1);
+
+            /* Safe areas */
+            --sat: env(safe-area-inset-top, 0px);
+            --sab: env(safe-area-inset-bottom, 0px);
+            --sal: env(safe-area-inset-left, 0px);
+            --sar: env(safe-area-inset-right, 0px);
+        }
+
+        html {
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+            -webkit-font-smoothing: antialiased;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: var(--text-base);
+            background: #f1f5f9;
+            color: #1e293b;
+            min-height: 100dvh;
+            /* FIX: respeta safe-area en el body */
+            padding-top: var(--sat);
+            padding-bottom: var(--sab);
+            padding-left: var(--sal);
+            padding-right: var(--sar);
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+
+        /* === SCROLLBAR HIDE === */
+        .hide-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+
+        /* === HEADER GLASS === */
+        .glass {
+            background: rgba(255,255,255,0.96);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+        }
+
+        /* === BUTTONS — touch feedback obligatorio === */
+        button, a[role="button"] {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation; /* FIX: elimina el 300ms delay en iOS/Android */
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-family: inherit;
+        }
+
+        /* === FOCUS RING === */
+        :focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 3px;
+            border-radius: var(--r-sm);
+        }
+
+        /* === INTERACTIVE TRANSITIONS === */
+        button, a, input {
+            transition: color var(--t), background var(--t), border-color var(--t),
+                        box-shadow var(--t), transform var(--t), opacity var(--t);
+        }
+
+        /* === REDUCED MOTION === */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* === LAYOUT WRAPPERS === */
+        #root { display: flex; flex-direction: column; min-height: 100dvh; }
+
+        /* === SKELETON LOADER === */
+        @keyframes shimmer {
+            0%   { background-position: -200% 0; }
+            100% { background-position:  200% 0; }
+        }
+        .skeleton {
+            background: linear-gradient(90deg, #e2e8f0 25%, #f0f4f8 50%, #e2e8f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.6s ease-in-out infinite;
+            border-radius: var(--r-sm);
+        }
+
+        /* === CARD PERMISO === */
+        .card-permiso {
+            background: #fff;
+            border-radius: var(--r-xl);
+            padding: var(--s5);
+            border: 1px solid rgba(0,0,0,0.06);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.03);
+            transition: box-shadow var(--t), transform var(--t);
+        }
+        @media (hover: hover) {
+            .card-permiso:hover {
+                box-shadow: 0 4px 12px rgba(0,0,0,0.08), 0 16px 32px rgba(0,0,0,0.06);
+                transform: translateY(-1px);
+            }
+        }
+        /* FIX: active state visible en mobile */
+        .card-permiso:active { transform: scale(0.995); }
+
+        /* === BADGE STATUS === */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: var(--r-full);
+            font-size: var(--text-xs);
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            border: 1px solid transparent;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        /* === FILTER CHIPS === */
+        .filter-chip {
+            flex-shrink: 0;
+            padding: 8px 16px;
+            border-radius: var(--r-full);
+            font-size: var(--text-sm);
+            font-weight: 600;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            color: #64748b;
+            /* FIX: touch-action para respuesta inmediata */
+            touch-action: manipulation;
+            /* FIX: min-height 44px para target táctil correcto */
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+        }
+        .filter-chip.active {
+            background: #1e293b;
+            color: #fff;
+            border-color: #1e293b;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+        .filter-chip:active { transform: scale(0.96); }
+
+        /* === PRIMARY BUTTON === */
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            border-radius: var(--r-xl);
+            font-weight: 700;
+            font-size: var(--text-base);
+            /* FIX: mínimo 44px de alto para touch */
+            min-height: 52px;
+            padding: 0 var(--s6);
+            width: 100%;
+            touch-action: manipulation;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--s2);
+            box-shadow: 0 4px 14px rgba(79,70,229,0.35);
+        }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-primary:active { background: var(--primary-active); transform: scale(0.98); box-shadow: none; }
+
+        /* === INPUT === */
+        .input-cedula {
+            width: 100%;
+            /* FIX: mínimo 48px previene zoom en iOS (font-size >= 16px) */
+            font-size: 18px;
+            padding: 14px 16px;
+            min-height: 52px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: var(--r-xl);
+            text-align: center;
+            letter-spacing: 0.12em;
+            color: #1e293b;
+            background: #f8fafc;
+            appearance: none;
+            -webkit-appearance: none;
+            transition: border-color var(--t), box-shadow var(--t), background var(--t);
+            touch-action: manipulation;
+        }
+        .input-cedula:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(79,70,229,0.12);
+        }
+        .input-cedula::placeholder { color: #94a3b8; letter-spacing: 0; }
+
+        /* === FAB (Floating Action Button) === */
+        .fab {
+            position: fixed;
+            /* FIX: bottom debe incluir safe-area-inset-bottom */
+            bottom: calc(var(--s6) + var(--sab));
+            right: calc(var(--s6) + var(--sar));
+            width: 58px;
+            height: 58px;
+            border-radius: var(--r-full);
+            background: var(--primary);
+            color: #fff;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 16px rgba(79,70,229,0.45);
+            z-index: 50;
+            touch-action: manipulation;
+        }
+        .fab:hover { background: var(--primary-hover); }
+        .fab:active { background: var(--primary-active); transform: scale(0.93); box-shadow: 0 2px 8px rgba(79,70,229,0.3); }
+
+        /* === PDF BUTTON === */
+        .btn-pdf {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--s2);
+            width: 100%;
+            /* FIX: min-height 44px */
+            min-height: 44px;
+            padding: 0 var(--s4);
+            background: #fff5f5;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            border-radius: var(--r-lg);
+            font-size: var(--text-sm);
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-decoration: none;
+            touch-action: manipulation;
+        }
+        .btn-pdf:hover { background: #fee2e2; }
+        .btn-pdf:active { transform: scale(0.97); }
+
+        /* === ICON BUTTON === */
+        .icon-btn {
+            /* FIX: 44x44 touch target mínimo */
+            min-width: 44px;
+            min-height: 44px;
+            border-radius: var(--r-full);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            color: #94a3b8;
+        }
+        .icon-btn:hover { background: #f1f5f9; color: #475569; }
+        .icon-btn:active { background: #e2e8f0; transform: scale(0.92); }
+        .icon-btn.danger { color: #ef4444; }
+        .icon-btn.danger:hover { background: #fee2e2; color: #dc2626; }
+
+        /* === SPINNER === */
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner {
+            width: 44px; height: 44px;
+            border: 3px solid var(--primary-light);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        /* === SCROLL HINT — gradiente fade en filtros === */
+        .filter-scroll-wrap {
+            position: relative;
+        }
+        .filter-scroll-wrap::after {
+            content: '';
+            position: absolute;
+            right: 0; top: 0; bottom: 0;
+            width: 40px;
+            background: linear-gradient(to right, transparent, #f1f5f9);
+            pointer-events: none;
+        }
+
+        /* === EMPTY STATE === */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: var(--s8) var(--s6);
+            color: #94a3b8;
+        }
+        .empty-state i { font-size: 2.5rem; margin-bottom: var(--s4); color: #cbd5e1; }
+        .empty-state p { font-size: var(--text-sm); font-weight: 500; color: #64748b; max-width: 26ch; }
+
+        /* === RECHAZADO REASON BOX === */
+        .reason-box {
+            display: flex;
+            align-items: flex-start;
+            gap: var(--s2);
+            margin-top: var(--s3);
+            padding: var(--s3) var(--s4);
+            background: #fff5f5;
+            border: 1px solid #fecaca;
+            border-radius: var(--r-lg);
+            font-size: var(--text-xs);
+            color: #b91c1c;
+            line-height: 1.5;
+        }
+
+        /* === GRID LAYOUT RESPONSIVE === */
+        .permisos-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: var(--s4);
+        }
+        @media (min-width: 640px) {
+            .permisos-grid { grid-template-columns: repeat(2, 1fr); gap: var(--s5); }
+        }
+        @media (min-width: 1024px) {
+            .permisos-grid { grid-template-columns: repeat(2, 1fr); gap: var(--s6); }
+        }
+
+        /* === CONTENT WRAPPER === */
+        .main-content {
+            width: 100%;
+            max-width: 860px;
+            margin: 0 auto;
+            padding: var(--s4);
+            display: flex;
+            flex-direction: column;
+            gap: var(--s5);
+            /* FIX: espacio para el FAB */
+            padding-bottom: calc(90px + var(--sab));
+        }
+        @media (min-width: 640px) { .main-content { padding: var(--s6); } }
+        @media (min-width: 1024px) { .main-content { padding: var(--s8); } }
+
+        /* === LOGIN SCREEN === */
+        .login-screen {
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(160deg, #eef2ff 0%, #f8fafc 60%);
+            padding: var(--s6) var(--s4);
+        }
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            background: #fff;
+            border-radius: var(--r-2xl);
+            padding: var(--s8) var(--s6);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.08), 0 24px 64px rgba(79,70,229,0.06);
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+        @media (min-width: 640px) { .login-card { padding: var(--s8); } }
+
+        /* === HEADER === */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            padding: var(--s3) var(--s4);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--s3);
+            min-height: 64px;
+        }
+        @media (min-width: 640px) { .app-header { padding: var(--s4) var(--s6); min-height: 72px; } }
+        @media (min-width: 1024px) { .app-header { padding: var(--s4) var(--s8); } }
+
+        .header-name {
+            font-size: var(--text-lg);
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.2;
+            /* FIX: truncado correcto en mobile sin romper layout */
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+            min-width: 0;
+        }
+        @media (min-width: 640px) { .header-name { font-size: var(--text-xl); } }
+
+        .header-label {
+            font-size: var(--text-xs);
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #94a3b8;
+            margin-bottom: 2px;
+        }
+
+        /* === REFRESH HIDDEN ON MOBILE === */
+        .refresh-btn { display: none; }
+        @media (min-width: 640px) { .refresh-btn { display: flex; } }
+
+        /* === MOTIVO TRUNCADO === */
+        .motivo-text {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            font-style: italic;
+            color: #64748b;
+            font-size: var(--text-sm);
+            line-height: 1.6;
+        }
+
+        /* === LOAD MORE === */
+        .load-more-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--s2);
+            padding: 12px 24px;
+            min-height: 44px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: var(--r-full);
+            font-size: var(--text-sm);
+            font-weight: 700;
+            color: var(--primary);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            touch-action: manipulation;
+        }
+        .load-more-btn:hover { background: #f8fafc; }
+        .load-more-btn:active { transform: scale(0.97); background: #f1f5f9; }
+
+        /* === HORA / DURACION ROW === */
+        .meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--s2);
+        }
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: var(--text-xs);
+            color: #64748b;
+            min-width: 0;
+        }
+        .meta-item span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useCallback } = React;
+
+        // --- UTILS ---
+        const formatDate = (ds) => {
+            if (!ds) return 'Fecha no disponible';
+            try {
+                const d = new Date(ds);
+                if (isNaN(d.getTime())) return String(ds);
+                return new Intl.DateTimeFormat('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
+            } catch { return String(ds); }
+        };
+
+        const formatTime = (ts) => {
+            if (!ts) return '';
+            try {
+                if (ts instanceof Date) return new Intl.DateTimeFormat('es-CO', { hour: '2-digit', minute: '2-digit', hour12: true }).format(ts);
+                if (String(ts).includes('T')) return new Intl.DateTimeFormat('es-CO', { hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(ts));
+                return String(ts);
+            } catch { return String(ts); }
+        };
+
+        const getStatus = (estado) => {
+            const n = String(estado || '').trim().toLowerCase();
+            if (n.includes('aprobado')) return { bg: 'var(--success-bg)', text: 'var(--success-text)', border: 'var(--success-border)', icon: 'fa-check-circle' };
+            if (n.includes('rechazado')) return { bg: 'var(--danger-bg)', text: 'var(--danger-text)', border: 'var(--danger-border)', icon: 'fa-times-circle' };
+            return { bg: 'var(--warning-bg)', text: 'var(--warning-text)', border: 'var(--warning-border)', icon: 'fa-clock' };
+        };
+
+        // --- SKELETON CARD ---
+        function SkeletonCard() {
+            return (
+                <div className="card-permiso" aria-hidden="true">
+                    <div style={{ display:'flex', justifyContent:'space-between', marginBottom:'var(--s4)' }}>
+                        <div className="skeleton" style={{ height:18, width:'55%' }}></div>
+                        <div className="skeleton" style={{ height:24, width:80, borderRadius:'var(--r-full)' }}></div>
+                    </div>
+                    <div className="skeleton" style={{ height:60, marginBottom:'var(--s4)' }}></div>
+                    <div style={{ display:'flex', gap:'var(--s3)' }}>
+                        <div className="skeleton" style={{ height:14, width:'45%' }}></div>
+                        <div className="skeleton" style={{ height:14, width:'35%' }}></div>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- LOGIN ---
+        function LoginScreen({ onLogin }) {
+            const [cedula, setCedula] = useState('');
+            const [loading, setLoading] = useState(false);
+            const [error, setError] = useState('');
+
+            const handleSubmit = useCallback((e) => {
+                e.preventDefault();
+                if (!cedula.trim()) return;
+                setLoading(true); setError('');
+                google.script.run
+                    .withSuccessHandler((user) => {
+                        if (user) { localStorage.setItem('currentUserPWA', JSON.stringify(user)); onLogin(); }
+                        else { setError('Cédula no encontrada. Verifica el número ingresado.'); setLoading(false); }
+                    })
+                    .withFailureHandler(() => { setError('Error de conexión. Intenta de nuevo.'); setLoading(false); })
+                    .validarUsuarioPWA(cedula);
+            }, [cedula, onLogin]);
+
+            return (
+                <div className="login-screen">
+                    <div className="login-card">
+                        <div style={{ textAlign:'center', marginBottom:'var(--s8)' }}>
+                            <div style={{ 
+                                background: 'var(--primary-light)', width:72, height:72,
+                                borderRadius:'var(--r-2xl)', display:'flex', alignItems:'center',
+                                justifyContent:'center', margin:'0 auto var(--s5)'
+                            }}>
+                                <i className="fas fa-id-badge" style={{ fontSize:32, color:'var(--primary)' }}></i>
+                            </div>
+                            <h1 style={{ fontSize:'var(--text-xl)', fontWeight:800, color:'#0f172a', marginBottom:'var(--s1)' }}>
+                                Mis Permisos
+                            </h1>
+                            <p style={{ fontSize:'var(--text-sm)', color:'#64748b' }}>Portal del colaborador</p>
+                        </div>
+
+                        <form onSubmit={handleSubmit} style={{ display:'flex', flexDirection:'column', gap:'var(--s4)' }}>
+                            <div>
+                                <label htmlFor="cedula-input" style={{ 
+                                    display:'block', fontSize:'var(--text-xs)', fontWeight:700,
+                                    color:'#475569', marginBottom:'var(--s2)', letterSpacing:'0.06em', textTransform:'uppercase'
+                                }}>
+                                    Número de cédula
+                                </label>
+                                {/* FIX: font-size 18px previene zoom automático en iOS */}
+                                <input
+                                    id="cedula-input"
+                                    type="tel"
+                                    inputMode="numeric"
+                                    pattern="[0-9]*"
+                                    autoComplete="off"
+                                    placeholder="1234567890"
+                                    required
+                                    className="input-cedula"
+                                    value={cedula}
+                                    onChange={(e) => setCedula(e.target.value.replace(/\D/g, ''))}
+                                    aria-label="Número de cédula"
+                                    aria-describedby={error ? "login-error" : undefined}
+                                />
+                            </div>
+
+                            {error && (
+                                <div id="login-error" role="alert" style={{
+                                    padding:'var(--s3) var(--s4)',
+                                    background:'var(--danger-bg)', border:'1px solid var(--danger-border)',
+                                    borderRadius:'var(--r-lg)', fontSize:'var(--text-xs)', color:'var(--danger-text)',
+                                    display:'flex', alignItems:'center', gap:'var(--s2)'
+                                }}>
+                                    <i className="fas fa-exclamation-circle" aria-hidden="true"></i>
+                                    {error}
+                                </div>
+                            )}
+
+                            <button type="submit" className="btn-primary" disabled={loading || !cedula.trim()}>
+                                {loading
+                                    ? <><i className="fas fa-circle-notch fa-spin" aria-hidden="true"></i> Verificando...</>
+                                    : <><i className="fas fa-sign-in-alt" aria-hidden="true"></i> Ingresar</>
+                                }
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- PERMISO CARD ---
+        function PermisoCard({ permiso }) {
+            const status = getStatus(permiso.estado);
+            const isRechazado = String(permiso.estado || '').toLowerCase().includes('rechaz');
+
+            return (
+                <article className="card-permiso">
+                    {/* Header: fecha + badge */}
+                    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:'var(--s3)', marginBottom:'var(--s4)' }}>
+                        <div style={{ display:'flex', alignItems:'center', gap:'var(--s2)', minWidth:0, flex:1 }}>
+                            <i className="far fa-calendar-alt" style={{ color:'var(--primary)', fontSize:'var(--text-sm)', flexShrink:0 }} aria-hidden="true"></i>
+                            <span style={{ fontSize:'var(--text-sm)', fontWeight:700, color:'#1e293b', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                                {formatDate(permiso.fechaPermiso)}
+                            </span>
+                        </div>
+                        {/* FIX: badge flex-shrink:0 garantiza que no se aplaste */}
+                        <span
+                            className="badge"
+                            style={{ background: status.bg, color: status.text, borderColor: status.border, flexShrink:0 }}
+                        >
+                            <i className={`fas ${status.icon}`} aria-hidden="true"></i>
+                            {permiso.estado}
+                        </span>
+                    </div>
+
+                    {/* Motivo — box */}
+                    <div style={{
+                        background:'#f8fafc', borderRadius:'var(--r-lg)',
+                        padding:'var(--s3) var(--s4)', marginBottom:'var(--s4)',
+                        border:'1px solid #e2e8f0'
+                    }}>
+                        <p className="motivo-text">"{permiso.motivo}"</p>
+                    </div>
+
+                    {/* Meta: horas + duración */}
+                    <div className="meta-row" style={{ marginBottom:'var(--s2)' }}>
+                        <div className="meta-item">
+                            <i className="far fa-clock" style={{ color:'#94a3b8', flexShrink:0 }} aria-hidden="true"></i>
+                            <span>{formatTime(permiso.horaSalida)}{permiso.horaEntrada ? ` – ${formatTime(permiso.horaEntrada)}` : ''}</span>
+                        </div>
+                        {permiso.duracion && (
+                            <div className="meta-item">
+                                <i className="fas fa-hourglass-half" style={{ color:'#94a3b8', flexShrink:0 }} aria-hidden="true"></i>
+                                <span>{permiso.duracion}</span>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* PDF */}
+                    {permiso.urlPdf && (
+                        <div style={{ marginTop:'var(--s4)', paddingTop:'var(--s4)', borderTop:'1px solid #f1f5f9' }}>
+                            <a
+                                href={permiso.urlPdf}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn-pdf"
+                                aria-label="Ver soporte PDF del permiso"
+                            >
+                                <i className="fas fa-file-pdf" aria-hidden="true"></i>
+                                VER SOPORTE
+                            </a>
+                        </div>
+                    )}
+
+                    {/* Razón de rechazo */}
+                    {isRechazado && permiso.motivoRechazo && (
+                        <div className="reason-box" role="alert">
+                            <i className="fas fa-exclamation-circle" style={{ marginTop:1, flexShrink:0 }} aria-hidden="true"></i>
+                            <span><strong>Razón:</strong> {permiso.motivoRechazo}</span>
+                        </div>
+                    )}
+                </article>
+            );
+        }
+
+        // --- DASHBOARD ---
+        function DashboardScreen({ user, permisos, loadingData, onRefresh, onLogout }) {
+            const [filter, setFilter] = useState('Todos');
+            const [visibleCount, setVisibleCount] = useState(6);
+
+            useEffect(() => { setVisibleCount(6); }, [filter]);
+
+            const filteredPermisos = useMemo(() => {
+                return permisos.filter(p => {
+                    if (filter === 'Todos') return true;
+                    return String(p.estado || '').toLowerCase().includes(filter.toLowerCase());
+                });
+            }, [permisos, filter]);
+
+            const displayedPermisos = filteredPermisos.slice(0, visibleCount);
+            const hasMore = visibleCount < filteredPermisos.length;
+
+            return (
+                <div style={{ minHeight:'100dvh', background:'#f1f5f9' }}>
+                    {/* HEADER */}
+                    <header className="glass app-header" role="banner">
+                        <div style={{ flex:1, minWidth:0 }}>
+                            <p className="header-label" aria-label="Empleado">Empleado</p>
+                            <h1 className="header-name">{user.nombre}</h1>
+                        </div>
+                        <div style={{ display:'flex', alignItems:'center', gap:'var(--s1)', flexShrink:0 }}>
+                            {/* FIX: hidden en mobile, visible en ≥640px */}
+                            <button
+                                onClick={onRefresh}
+                                className="icon-btn refresh-btn"
+                                aria-label="Actualizar permisos"
+                                title="Actualizar"
+                            >
+                                <i className="fas fa-sync-alt" aria-hidden="true"></i>
+                            </button>
+                            <button
+                                onClick={onLogout}
+                                className="icon-btn danger"
+                                aria-label="Cerrar sesión"
+                                title="Cerrar sesión"
+                            >
+                                <i className="fas fa-sign-out-alt" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </header>
+
+                    {/* MAIN */}
+                    <main className="main-content" role="main">
+                        {/* FILTROS — FIX: scroll con padding correcto y scroll hint */}
+                        <div className="filter-scroll-wrap">
+                            <div
+                                className="hide-scrollbar"
+                                style={{
+                                    display:'flex', gap:'var(--s2)',
+                                    overflowX:'auto',
+                                    paddingBottom:'var(--s1)',
+                                    paddingRight:'var(--s8)',
+                                    /* FIX: -webkit-overflow-scrolling para inercia nativa iOS */
+                                    WebkitOverflowScrolling: 'touch',
+                                }}
+                                role="group"
+                                aria-label="Filtrar por estado"
+                            >
+                                {['Todos', 'Pendiente', 'Aprobado', 'Rechazado'].map(f => (
+                                    <button
+                                        key={f}
+                                        onClick={() => setFilter(f)}
+                                        className={`filter-chip ${filter === f ? 'active' : ''}`}
+                                        aria-pressed={filter === f}
+                                        aria-label={`Filtrar: ${f}`}
+                                    >
+                                        {f}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* CONTENIDO */}
+                        {loadingData ? (
+                            <div className="permisos-grid" aria-label="Cargando permisos..." aria-busy="true">
+                                {[1,2,3,4].map(i => <SkeletonCard key={i} />)}
+                            </div>
+                        ) : filteredPermisos.length === 0 ? (
+                            <div className="empty-state" role="status">
+                                <i className="far fa-folder-open" aria-hidden="true"></i>
+                                <p>No se encontraron permisos{filter !== 'Todos' ? ` con estado "${filter}"` : ''}.</p>
+                            </div>
+                        ) : (
+                            <>
+                                {/* CONTADOR */}
+                                <p style={{ fontSize:'var(--text-xs)', color:'#94a3b8', fontWeight:600, letterSpacing:'0.05em' }} aria-live="polite">
+                                    {filteredPermisos.length} PERMISO{filteredPermisos.length !== 1 ? 'S' : ''}
+                                    {filter !== 'Todos' ? ` — ${filter.toUpperCase()}` : ''}
+                                </p>
+
+                                <div className="permisos-grid">
+                                    {displayedPermisos.map((p, idx) => <PermisoCard key={idx} permiso={p} />)}
+                                </div>
+
+                                {hasMore && (
+                                    <div style={{ display:'flex', justifyContent:'center', paddingTop:'var(--s2)' }}>
+                                        <button
+                                            onClick={() => setVisibleCount(v => v + 6)}
+                                            className="load-more-btn"
+                                            aria-label={`Cargar más permisos. Mostrando ${visibleCount} de ${filteredPermisos.length}`}
+                                        >
+                                            Cargar más
+                                            <i className="fas fa-chevron-down" aria-hidden="true" style={{ fontSize:12 }}></i>
+                                        </button>
+                                    </div>
+                                )}
+
+                                {!hasMore && filteredPermisos.length > 6 && (
+                                    <p role="status" style={{ textAlign:'center', fontSize:'var(--text-xs)', color:'#cbd5e1', paddingBottom:'var(--s2)' }}>
+                                        · Todos los registros cargados ·
+                                    </p>
+                                )}
+                            </>
+                        )}
+                    </main>
+
+                    {/* FAB — nuevo permiso */}
+                    <button
+                        className="fab"
+                        onClick={() => window.open('https://forms.gle/aVWjLnyVHkWjmoJYA', '_blank')}
+                        aria-label="Solicitar nuevo permiso"
+                        title="Nuevo permiso"
+                    >
+                        <i className="fas fa-plus" aria-hidden="true"></i>
+                    </button>
+                </div>
+            );
+        }
+
+        // --- APP ROOT ---
+        function App() {
+            const [user, setUser] = useState(null);
+            const [permisos, setPermisos] = useState([]);
+            const [loadingInitial, setLoadingInitial] = useState(true);
+            const [loadingData, setLoadingData] = useState(false);
+
+            const loadData = useCallback(() => {
+                const cached = localStorage.getItem('currentUserPWA');
+                if (cached) {
+                    try {
+                        const userData = JSON.parse(cached);
+                        setUser(userData);
+                        setLoadingData(true);
+                        google.script.run
+                            .withSuccessHandler(json => {
+                                try { setPermisos(JSON.parse(json)); } catch { setPermisos([]); }
+                                setLoadingData(false);
+                                setLoadingInitial(false);
+                            })
+                            .withFailureHandler(() => {
+                                setLoadingData(false);
+                                setLoadingInitial(false);
+                            })
+                            .obtenerPermisosPWA(userData.cedula);
+                    } catch {
+                        localStorage.removeItem('currentUserPWA');
+                        setLoadingInitial(false);
+                    }
+                } else {
+                    setLoadingInitial(false);
+                }
+            }, []);
+
+            useEffect(() => { loadData(); }, [loadData]);
+
+            if (loadingInitial) {
+                return (
+                    <div role="status" aria-label="Cargando aplicación" style={{
+                        height:'100dvh', display:'flex', flexDirection:'column',
+                        alignItems:'center', justifyContent:'center', background:'#fff', gap:'var(--s4)'
+                    }}>
+                        <div className="spinner"></div>
+                        <p style={{ fontSize:'var(--text-sm)', color:'#94a3b8', fontWeight:600 }}>Cargando perfil...</p>
+                    </div>
+                );
+            }
+
+            return user ? (
+                <DashboardScreen
+                    user={user}
+                    permisos={permisos}
+                    loadingData={loadingData}
+                    onRefresh={loadData}
+                    onLogout={() => {
+                        localStorage.removeItem('currentUserPWA');
+                        setUser(null);
+                        setPermisos([]);
+                    }}
+                />
+            ) : (
+                <LoginScreen onLogin={loadData} />
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
