@@ -26,7 +26,13 @@ Los permisos se pedían por formulario, pero la aprobación se hacía por correo
 
 ## Resultado
 
-- Cada permiso queda con aprobador, fecha, firma y PDF, sin papel.
+### Impacto medido
+
+El consolidado del 1 de enero al 20 de diciembre de 2026 registró **2.052** casos. **2.038 (99,3 %)** tenían estado final: 1.813 aprobados, 224 rechazados y 1 cancelado. El indicador mide cierre del flujo, no tiempo de respuesta.
+
+### Qué permite el sistema
+
+- El flujo permite registrar el aprobador, la fecha y la firma, y generar el PDF cuando corresponde.
 - El colaborador consulta el estado desde el celular.
 - Los pendientes se recuerdan solos y la gerencia recibe un resumen semanal.
 
